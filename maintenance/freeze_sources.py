@@ -16,7 +16,8 @@ def inventory():
     version = re.search(r'(?m)^  version: "([^"]+)"$', names[0].read_text(encoding="utf-8"))[1]
     files = {
         p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-        for p in sorted(names)
+        # Match the published order on both Windows and POSIX, regardless of Path ordering.
+        for p in sorted(names, key=lambda path: (path.as_posix().casefold(), path.as_posix()))
     }
     return json.dumps({"version": version, "files": files}, ensure_ascii=False, indent=2) + "\n"
 
