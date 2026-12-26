@@ -1,0 +1,6 @@
+interface:
+  display_name: "Kling 動畫導演 · MARIOZHAOFAN"
+  short_description: "可灵 4.5 动画分镜与表演导演，七种写法、按段接戏和确认后制作高清首帧"
+  default_prompt: "使用 $zhao-kling-anime-director 拍一段 12 秒二维手绘双人对手戏。纯文生，九段精准分镜，用听者手上的变化交代他的选择。"
+policy:
+  allow_implicit_invocation: true
