@@ -1,4 +1,4 @@
-"""Numbered section boundaries, object provenance and CUT replay."""
+"""Named section boundaries, object provenance and CUT replay."""
 import json
 from pathlib import Path
 import subprocess
@@ -9,27 +9,27 @@ import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 DESIGN = "铜铃呈水滴形，拇指大，棕色，黄铜，右侧缺角。"
-TEXT = """【01｜全局画风锁定】
+TEXT = """【全局画风锁定】
 二维手绘，细线平涂。
-【02｜角色与素材锁定】
+【角色与素材锁定】
 学徒穿灰衣。
-【03｜场景与空间锁定】
+【场景与空间锁定】
 门口在右，窗格在左。
-【04｜色彩与光影设计】
+【色彩与光影设计】
 窗格投下蓝灰硬影。
-【05｜动作与战斗演出】
+【动作与战斗演出】
 小幅度收手，单纯文戏。
-【06｜特效美术设计】
+【特效美术设计】
 浮尘缓落。
-【07｜分镜时间轴】
+【分镜时间轴】
 CUT 01｜00–03s
 学徒抬手，托住细绳，屈肘。铜铃落下，挨到指尖，轻晃。
 
 CUT 02｜03–05s
 学徒侧头，松手，向门外看。
-【08｜声音设计】
+【声音设计】
 无配乐，仅两声轻响。
-【09｜连续性与负面约束】
+【连续性与负面约束】
 灰衣保持原色。"""
 PLAN = {
     "首帧": [],

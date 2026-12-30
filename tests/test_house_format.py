@@ -32,7 +32,7 @@ class HouseFormat(unittest.TestCase):
 
     def test_nine_is_default_without_directed_flag(self):
         self.assertEqual(self.video(TEXT)["stats"]["layout"], "nine")
-        self.assertIn("01｜全局画风锁定", str(self.video(OLD, bad=True)["errors"]))
+        self.assertIn("【全局画风锁定】", str(self.video(OLD, bad=True)["errors"]))
         self.assertEqual(self.video(OLD, "--legacy-layout")["stats"]["layout"], "legacy-five")
 
     def test_cut_syntax_number_and_time(self):

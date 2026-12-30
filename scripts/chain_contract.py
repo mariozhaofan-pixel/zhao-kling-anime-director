@@ -533,7 +533,13 @@ def review(report, compiled, contract):
         "验收条件须逐条复读",
     )
     need(report["viewer"] != report["continuity"], "观众与接戏两次复读不能照抄")
-    body = compiled.get("review_body", compiled["body"]).split("【09｜连续性与负面约束】")[0]
+    from check_kling45_anime_prompt import SECTION_IDS, SECTION_LINE
+
+    body = compiled.get("review_body", compiled["body"])
+    for heading in SECTION_LINE.finditer(body):
+        if SECTION_IDS.get(heading[1]) == "09":
+            body = body[:heading.start()]
+            break
     if arc := contract.get("arc"):
         quote, _ = pairs([report["viewer"]], "观众复读")[0]
         turn = compiled["evidence"][arc["turn"] - 1][2]

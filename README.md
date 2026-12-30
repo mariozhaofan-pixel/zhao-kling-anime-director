@@ -26,7 +26,7 @@ git clone https://github.com/mariozhaofan-pixel/zhao-kling-anime-director.git ~/
 
 | 希望控制什么 | 选用写法 |
 |---|---|
-| 每个切点和构图 | 九段精准分镜 |
+| 每个切点和构图 | 九段精准分镜，栏目只写名称，镜头保留 CUT 编号和时码 |
 | 事件的时间与情绪起伏 | 剧本故事流 |
 | 一段最简文字 | 极简单段 |
 | 一个动作怎样带出下一个 | 物性与因果 |

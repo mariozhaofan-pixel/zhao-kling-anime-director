@@ -265,6 +265,10 @@ def compiled(job, steps, args):
         body = contract.assemble(job["order"]["mode"], file_json(args.file), spans)
     else:
         body = args.file.read_text(encoding="utf-8-sig").strip()
+        if job["order"]["mode"] == "timed":
+            from check_kling45_anime_prompt import unnumber_headings
+
+            body = unnumber_headings(body)
     docs = {}
     if "battle" in locked:
         docs["battle"] = locked["battle"]

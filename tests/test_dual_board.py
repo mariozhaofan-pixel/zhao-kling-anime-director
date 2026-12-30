@@ -77,6 +77,8 @@ class Boards(unittest.TestCase):
         self.step("review", performance.PERFORMED)
         out = self.deliver().strip()
         self.assertEqual(self.deliver().strip(), out)
+        self.assertEqual([s for s in out.splitlines() if s.startswith("【")],
+                         [s for s in fixture.BODY.splitlines() if s.startswith("【")])
         self.assertIn("CUT 01｜00–00.5s\n", out)
         self.assertIn("CUT 02｜00.5–01s\n", out)
         self.assertIn("CUT 03｜01–04s\n硬切全屏", out)

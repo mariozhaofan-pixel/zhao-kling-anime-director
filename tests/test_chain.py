@@ -149,6 +149,34 @@ class Chain(unittest.TestCase):
             shutil.copytree(ROOT / folder, self.root / folder)
         shutil.copy2(ROOT / "SKILL.md", self.root / "SKILL.md")
 
+    def test_named_headings_and_old_numbered_drafts(self):
+        # Deliver the same payload for either source format. Preserve inline text and CUT labels.
+        body = BODY.replace("浮尘缓落。", "浮尘缓落。木箱上印着【01｜全局画风锁定】。")
+        titles = [s for s in body.splitlines() if s.startswith("【")]
+        self.assertEqual(len(titles), 9)
+        numbers = {title: f"【{i:02d}｜{title[1:]}" for i, title in enumerate(titles, 1)}
+        old = "\n".join(numbers.get(line, line) for line in body.splitlines())
+        swapped = {titles[5]: titles[6], titles[6]: titles[5]}
+        self.staged()
+        for malformed in (
+            old.replace("【02｜", "【03｜"),
+            old.replace("【02｜", "【"),
+            body.replace(titles[2], titles[3]),
+            body.replace(titles[4], ""),
+            "\n".join(swapped.get(line, line) for line in body.splitlines()),
+        ):
+            self.step("compile", malformed, fail="格式或专项检查失败")
+        result = self.step("compile", old)
+        self.assertEqual(result["characters"], len(body))
+        self.step("review", {**REVIEW, "viewer": ["灰衣保持原色", "这句话只在禁项里出现"]}, fail="引文")
+        self.step("review", REVIEW)
+        self.assertEqual(self.deliver().strip(), body)
+        original = self.put(old)
+        permit = {"sha256": hashlib.sha256(original.read_bytes()).hexdigest(),
+                  "changes": [["蓝灰硬影", "蓝紫硬影"]], "reason": "只换灯色"}
+        patch = self.call("patch", original, self.put(permit), self.put(old.replace("蓝灰硬影", "蓝紫硬影")))
+        self.assertEqual(patch["checked"], ["04"])
+
     def test_first_page_cannot_unlock_even_with_manual_read_flag(self):
         r = self.start(read=False)
         self.assertGreater(r["pages"], 1)
@@ -586,10 +614,18 @@ class Chain(unittest.TestCase):
             return self.call("patch", base, self.put(permit), self.put(BODY.replace(old, new)), fail=fail)
 
         edit("00–03s", "00–04s", fail="时间")
-        edit("【04｜色彩与光影设计】", "新段", fail="结构")
+        edit("【色彩与光影设计】", "新段", fail="结构")
         out = edit("蓝灰硬影", "蓝紫硬影")
         self.assertEqual(out["checked"], ["04"])
         self.assertEqual(out["workflow"], "not_run")
+
+    def test_story_preface_does_not_turn_a_story_patch_into_nine_sections(self):
+        before = "【声音设计】\n无配乐。\n【剧情】\n00:00—00:05｜收手\n学徒松手。"
+        base = self.put(before)
+        permit = {"sha256": hashlib.sha256(base.read_bytes()).hexdigest(),
+                  "changes": [["学徒松手", "学徒抬手"]], "reason": "改动作"}
+        result = self.call("patch", base, self.put(permit), self.put(before.replace("松手", "抬手")))
+        self.assertEqual(result["checked"], ["正文"])
 
     def test_generic_self_attestation_and_duplicate_passes_do_not_unlock(self):
         self.staged()

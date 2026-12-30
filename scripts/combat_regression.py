@@ -12,13 +12,11 @@ from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_kling45_anime_prompt import NINE_HEADERS, NUMBERED_HEADERS
+
 DIMENSIONS = ("技能设计", "连续攻防", "二维作画", "极限运镜", "打击反馈")
 SIDES = ("甲", "乙")
-HEADERS = (
-    "01｜全局画风锁定", "02｜角色与素材锁定", "03｜场景与空间锁定",
-    "04｜色彩与光影设计", "05｜动作与战斗演出", "06｜特效美术设计",
-    "07｜分镜时间轴", "08｜声音设计", "09｜连续性与负面约束",
-)
 CUT = re.compile(r"CUT ([0-9]{2,})｜([0-9]{2}(?:\.[0-9]+)?)–([0-9]{2}(?:\.[0-9]+)?)s(?:｜[^｜]+)?")
 
 
@@ -52,7 +50,7 @@ def parse(text):
 def timeline(text, name):
     parts = re.split(r"(?m)^[ \t]*【([^】\n]+)】[ \t]*$", text.replace("\r\n", "\n"))
     sections = parts[2::2]
-    require(not parts[0].strip() and tuple(parts[1::2]) == HEADERS and
+    require(not parts[0].strip() and tuple(parts[1::2]) in (NINE_HEADERS, NUMBERED_HEADERS) and
             all(part.strip() for part in sections), f"{name} 九段不完整或乱序")
     axis = sections[6]
     require(len(re.findall(r"(?m)^[ \t]*CUT", text)) == len(re.findall(r"(?m)^[ \t]*CUT", axis)),

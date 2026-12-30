@@ -303,21 +303,34 @@ TIMECODE_LINE_RE = re.compile(
     r"(?:CUT[ \t]+\d+[ \t]*[｜|][^\n]*$|[\d.]+[ \t]*[-–—~至][ \t]*[\d.]+[ \t]*s[ \t]*[｜|：:])"
 )
 NINE_HEADERS = (
-    "01｜全局画风锁定", "02｜角色与素材锁定", "03｜场景与空间锁定",
-    "04｜色彩与光影设计", "05｜动作与战斗演出", "06｜特效美术设计",
-    "07｜分镜时间轴", "08｜声音设计", "09｜连续性与负面约束",
+    "全局画风锁定", "角色与素材锁定", "场景与空间锁定",
+    "色彩与光影设计", "动作与战斗演出", "特效美术设计",
+    "分镜时间轴", "声音设计", "连续性与负面约束",
 )
+# Keep section IDs stable for evidence, shot review and authorized local edits.
+NUMBERED_HEADERS = tuple(f"{i:02d}｜{name}" for i, name in enumerate(NINE_HEADERS, 1))
+SECTION_IDS = {name: f"{i:02d}" for layout in (NINE_HEADERS, NUMBERED_HEADERS)
+               for i, name in enumerate(layout, 1)}
 SECTION_LINE = re.compile(r"(?m)^[^\S\n]*【([^】\n]+)】[^\S\n]*$")
 CUT_HEADING = re.compile(
     r"CUT (\d{2,})｜(\d{2}(?:\.\d+)?)–(\d{2}(?:\.\d+)?)s(?:｜[^｜\n]+)?"
 )
 
 
+def unnumber_headings(text):
+    """Convert only a complete, ordered old layout, never prose or CUT labels."""
+    if tuple(m[1] for m in SECTION_LINE.finditer(text)) != NUMBERED_HEADERS:
+        return text
+    return SECTION_LINE.sub(lambda m: m[0].replace(m[1], m[1][3:], 1), text)
+
+
 def nine_sections(text):
-    """Return numbered content only for present headings, even for a partial review."""
+    """Index recognized headings by internal ID, including partial reviews."""
     marks = list(SECTION_LINE.finditer(text))
-    return {m[1][:2]: text[m.end():marks[i+1].start() if i+1 < len(marks) else len(text)].strip()
-            for i, m in enumerate(marks) if m[1] in NINE_HEADERS}
+    if any(m[1].strip() == "剧情" for m in marks):  # Story prefaces can share these names.
+        return {}
+    return {SECTION_IDS[m[1]]: text[m.end():marks[i+1].start() if i+1 < len(marks) else len(text)].strip()
+            for i, m in enumerate(marks) if m[1] in SECTION_IDS}
 
 
 # Adapt front matter to the existing evidence areas without turning events into CUTs.
@@ -900,6 +913,8 @@ def directed_sections(text, errors, legacy=False):
     required = LEGACY_DIRECTED_HEADERS if legacy else NINE_HEADERS
     marks = list(SECTION_LINE.finditer(text))
     names = [m[1] for m in marks]
+    if not legacy and tuple(names) == NUMBERED_HEADERS:
+        required = NUMBERED_HEADERS
     if not legacy and tuple(names) == LEGACY_DIRECTED_HEADERS:
         errors.append("完整稿请改用九段与 CUT 时间轴。复查既有七栏稿可用 --legacy-layout --directed。")
         return {}
@@ -927,13 +942,13 @@ def directed_sections(text, errors, legacy=False):
         return dict(style=blocks["全局画风"], setup=blocks["角色与空间"],
                     art=blocks["高优先级作画要求"], intent=blocks["故事核心与导演意图"])
 
-    nine = {name[:2]: body for name, body in blocks.items()}
+    nine = {SECTION_IDS[name]: body for name, body in blocks.items()}
     for no,part in nine.items():
         if no != "07" and re.search(r"(?im)^[ \t]*CUT[ \t]*\d", part):
-            errors.append("CUT 标题只能出现在【07｜分镜时间轴】。")
+            errors.append("CUT 标题只能出现在【分镜时间轴】。")
     shots = nine["07"]
     if not shots.startswith("CUT "):
-        errors.append("【07｜分镜时间轴】首行应为 CUT 01｜00–03s，下一行开始写画面。")
+        errors.append("【分镜时间轴】首行应为 CUT 01｜00–03s，下一行开始写画面。")
     count = 0
     for line in shots.splitlines():
         line = line.strip()
@@ -947,7 +962,7 @@ def directed_sections(text, errors, legacy=False):
         if m[1] != f"{count:02d}":
             errors.append(f"CUT 编号须从 01 连续递增。第 {count} 镜应为 CUT {count:02d}。")
     if not count:
-        errors.append("【07｜分镜时间轴】至少需要一镜。")
+        errors.append("【分镜时间轴】至少需要一镜。")
     return dict(style=nine["01"], setup=nine["02"]+"\n"+nine["03"],
                 art=nine["05"], intent=nine["05"])
 
