@@ -222,7 +222,7 @@ class ObjectReview(unittest.TestCase):
         plan = copy.deepcopy(PLAN)
         plan["新登场"]["钩刀"]["简称"] = "刀钩"
         plan["分镜"]["0-2s"] = plan["分镜"].pop("0-3s")
-        body = BODY.replace("00–03s", "00–02s").replace("【08｜声音设计】", "CUT 02｜02–03s\n刀钩停在半空。\n【08｜声音设计】")
+        body = BODY.replace("00–03s", "00–02s").replace("【声音设计】", "CUT 02｜02–03s\n刀钩停在半空。\n【声音设计】")
         self.probe(body, plan, "2-3s 缺逐对象检查")
         plan["分镜"]["2-3s"] = {"定姿/武器/钩刀": ["刀钩停在半空"]}
         self.probe(body, plan)
@@ -260,7 +260,7 @@ class ObjectReview(unittest.TestCase):
 
     def test_json_world_before_action_no_credit_from_camera(self):
         body = dict(meta={"input_mode": "first"}, characters={"守桥人": "承接首帧"}, world=INTRO,
-                    shots=[dict(time="0-3s", camera="侧拍", action_chain=BODY.split("CUT 01｜00–03s")[1].split("【08｜")[0])],
+                    shots=[dict(time="0-3s", camera="侧拍", action_chain=BODY.split("CUT 01｜00–03s")[1].split("【声音设计】")[0])],
                     audio="全程无声", constraints=["单幅"])
         opts = dict(mode="json", flags=("--combat", "--strict"))
         self.probe(json.dumps(body), **opts)

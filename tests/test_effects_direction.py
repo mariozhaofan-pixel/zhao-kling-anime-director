@@ -12,8 +12,8 @@ REFERENCE = ROOT / "references"
 ARTICLE = (REFERENCE / "effects-example.md").read_text(encoding="utf-8")
 PROMPT = re.search(r"\x60{3}text\n(.*?)\n\x60{3}", ARTICLE, re.S)[1]
 ALT = re.search(r"(?m)^> CUT 10｜08\.75–09\.5s\n> (.+)$", ARTICLE)[1]
-HEADERS = ["01｜全局画风锁定", "02｜角色与素材锁定", "03｜场景与空间锁定", "04｜色彩与光影设计",
-           "05｜动作与战斗演出", "06｜特效美术设计", "07｜分镜时间轴", "08｜声音设计", "09｜连续性与负面约束"]
+HEADERS = ["全局画风锁定", "角色与素材锁定", "场景与空间锁定", "色彩与光影设计",
+           "动作与战斗演出", "特效美术设计", "分镜时间轴", "声音设计", "连续性与负面约束"]
 
 
 class EffectsDirection(unittest.TestCase):
@@ -63,7 +63,7 @@ class EffectsDirection(unittest.TestCase):
 
     def test_lost_leverage_not_repaired_by_a_global_tag(self):
         text = PROMPT.replace("套筒往回缩", "套筒继续下压")
-        text = text.replace("【05｜动作与战斗演出】", "【05｜动作与战斗演出】\n套筒往回缩。")
+        text = text.replace("【动作与战斗演出】", "【动作与战斗演出】\n套筒往回缩。")
         query = self.probe(text, "--trace-order", "套筒往回缩", "--trace-order", "正中瞳孔")
         first, last = query["stats"]["action_review"]["trace_order"]
         self.assertEqual((first["status"], last["status"]), ("missing", "found"))

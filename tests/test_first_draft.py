@@ -66,7 +66,7 @@ class FirstDraft(unittest.TestCase):
         self.probe({"画风": ["冷灰"]}, objects=None, expect="--object-review")
 
     def test_precise_term_suffices_but_only_in_its_own_section(self):
-        style = re.search(r"【01｜全局画风锁定】\n(.+)", BODY)[1]
+        style = re.search(r"【全局画风锁定】\n(.+)", BODY)[1]
         short = BODY.replace(style, "套色木刻。")
         brief = {"画风": [["套色木刻", "木版套色"]]}
         self.assertFalse(self.probe(brief, short)["warnings"])
