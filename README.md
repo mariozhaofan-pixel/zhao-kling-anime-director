@@ -1,6 +1,6 @@
 # Zhao Kling Anime Director
 
-**MARIOZHAOFAN** · v4.5.0 · [MIT](LICENSE)
+**MARIOZHAOFAN** · v4.5.1 · [MIT](LICENSE)
 
 面向可灵 4.5 Preview 的动画导演 Skill。把一句想法、剧本或指定首尾帧编排成 3–45 秒的二维、2.5D 动画视频提示词。单独写一场戏可以直接开始，连续制作时能从上一段实际采用的画面接戏。
 
@@ -8,7 +8,7 @@
 
 ## 安装
 
-1. 从 Release 下载 `zhao-kling-anime-director-v4.5.0.zip`，解压并保留最外层的 `zhao-kling-anime-director` 文件夹。用同页的 SHA-256 文件核对压缩包。
+1. 从 Release 下载 `zhao-kling-anime-director-v4.5.1.zip`，解压并保留最外层的 `zhao-kling-anime-director` 文件夹。用同页的 SHA-256 文件核对压缩包。
 2. 将该文件夹放入支持 Agent Skills 的宿主目录。例如 Codex 个人目录可以是 `~/.codex/skills/zhao-kling-anime-director/SKILL.md`。同名目录已有改动时先备份，避免混装。重开会话后点名调用。
 3. 完整稿检查使用 Python 3.10 以上版本的标准库。本地合板或换格另用 `python -m pip install "Pillow>=10.1"`。取指定视频画格另需 FFmpeg、ffprobe。高清处理由宿主的 ImageGen 完成。写普通提示词无需安装视频工具、接入云端或创建项目。
 
@@ -33,6 +33,12 @@ git clone https://github.com/mariozhaofan-pixel/zhao-kling-anime-director.git ~/
 | 听到什么才改变画面 | 声音驱动 |
 | 一条不切断的摄影路径 | 一镜到底 |
 | 下游程序需要结构化字段 | JSON |
+
+## 让观众在恰当的时刻看懂
+
+> 十秒二维故事流。送徒弟上船时，师父突然按住琴箱。先让人以为他要留她，翻掌时才露出藏在手心的护指。临别只说一句“走吧”。具体怎么切由你决定，翻掌到戴好护指要在同一幅里看清。
+
+[看渡口送行的完整写法](references/story-flow.md#同一只手的两种意思)。复杂戏可用一两句统领观看顺序。用 [arc](references/chain.md#让观众改观的一刻) 核对正片里的铺垫、转折和落幅。普通戏仍可直接进入剧情。指定字符上限时可按最终正文检查，未指定不额外限字。
 
 ## 首尾帧双板
 
