@@ -296,6 +296,11 @@ def scene(job, contract, doc, plan=None):
     for name in job["order"].get("watch", {}):
         need(name in doc["roles"] or name in doc["props"], f"{name} 缺起止状态")
     assets = doc["assets"]
+    if job["order"]["input"] == "dual-board":
+        from dual_board import validate_assets
+
+        validate_assets(job, assets)
+        return
     need(
         isinstance(assets, dict) and set(assets) == set(job["assets"]) and all(map(words, assets.values())),
         "assets 每件素材都要说明职责",
@@ -399,7 +404,11 @@ def compare(job, contract, plan, staging, body):
     timed = any(span is not None for _, _, span in units)
     if job["order"].get("lead_in") or job["order"].get("watch"):
         need(timed, "有留头或逐镜追踪时需要有标时的镜头或事件")
-    if timed:
+    if job["order"]["input"] == "dual-board":
+        from dual_board import story_units
+
+        units = story_units(units, spans, staging["assets"])
+    elif timed:
         need([list(span) if span else None for _, _, span in units] == spans, "镜头或事件时间与预算不符")
     areas = kling.nine_sections(body) if mode == "timed" else {}
     raw = loads(body) if mode == "json" else None
@@ -408,6 +417,8 @@ def compare(job, contract, plan, staging, body):
     if not timed:
         actions = [all_action] * len(spans)
     if mode == "timed":
+        if job["order"]["input"] == "dual-board":
+            areas["07"] = all_action
         main = "\n".join(areas.get(f"{i:02d}", "") for i in range(1, 9))
         sound = areas["08"]
         space = areas["03"] + "\n" + all_action
@@ -422,6 +433,8 @@ def compare(job, contract, plan, staging, body):
         initial = _values([raw.get("characters"), raw.get("world"), raw.get("meta")])
     elif mode == "story":
         front, _, _, _ = kling.story_parts(body, [])
+        if job["order"]["input"] == "dual-board":
+            front["07"] = all_action
         main = "\n".join(v for k, v in front.items() if k not in ("09", "prohibitions")) or all_action
         sound = front.get("08", "")
         space = light = camera = main
@@ -493,7 +506,7 @@ def review(report, compiled, contract):
         "验收条件须逐条复读",
     )
     need(report["viewer"] != report["continuity"], "观众与接戏两次复读不能照抄")
-    body = compiled["body"].split("【09｜连续性与负面约束】")[0]
+    body = compiled.get("review_body", compiled["body"]).split("【09｜连续性与负面约束】")[0]
     if act := contract.get("acting"):
         row = report.get("acting")
         need(isinstance(row, list) and len(row) == 2 and all(map(words, row)), "缺表演复读引文或判断")

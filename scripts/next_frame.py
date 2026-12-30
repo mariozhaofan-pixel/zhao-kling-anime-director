@@ -103,7 +103,7 @@ def propose(folder, path):
     fields(
         spec,
         "source_unit unit video use at observed reason carry opening keep change layout refs min_size",
-        "crop",
+        "crop replace previous source_lead",
     )
     for key in ("source_unit", "unit", "observed", "reason", "carry", "opening", "change"):
         need(words(spec[key]), f"方案缺 {key}")
@@ -136,10 +136,49 @@ def propose(folder, path):
         )
         refs.append({"name": name, "file": bind(path.absolute().parent, pair[0]), "use": pair[1]})
     board = spec["layout"] == "board"
-    need(spec["layout"] in ("single", "board") and (not board or refs), "拼图方案至少有开场和一份独立参考")
+    dual = spec["layout"] == "dual-board"
+    need(spec["layout"] in ("single", "board", "dual-board") and (not board or refs),
+         "拼图方案至少有开场和一份独立参考")
+    need(dual or not ({"replace", "previous", "source_lead"} & set(spec)), "仅双板接续使用独立换格")
     purpose = (
         "修复一张完整单图" if not board else f"先修复一张高清开场图，再合成一张 {1 + len(refs)} 格编号拼图"
     )
+    bridge = {}
+    if dual:
+        from board import check_slot, raster
+        from dual_board import ROLES
+
+        need("replace" in spec and {"first", "last"} <= set(spec["refs"]), "双板接续缺首板、角色板或目标格")
+        lead = spec.get("source_lead", 1)
+        need(number(lead) and 0 <= lead <= at, "只取正片，避开原片的资料板")
+        base = {r["name"]: r["file"] for r in refs}
+        need(base["first"]["sha"] != base["last"]["sha"], "首板与角色板须分开")
+        slot = spec["replace"]
+        manifest = Path(str(verify(base["first"])) + ".json")
+        if manifest.exists():
+            layout = bind(manifest.parent, manifest.name)
+            data = file_json(verify(layout))
+            need(data["output"]["sha"] == base["first"]["sha"], "首板和分格记录不符")
+            key = slot if isinstance(slot, str) else slot["panel"]
+            need(key in data["slots"], "分格记录中不存在目标格")
+            actual = data["slots"][key]
+            need(actual["panel"] == key and (isinstance(slot, str) or slot == actual),
+                 "换格范围与首板分格记录不一致")
+            slot = spec["replace"] = actual
+            bridge["layout_file"] = layout
+        need(isinstance(slot, dict), "无本地分格记录，请先核实格号与实际矩形")
+        check_slot(slot, raster(base["first"]).size)
+        if "previous" in spec:
+            need(words(spec["previous"]), "请提供上一格已验收的方案目录")
+            previous = (path.absolute().parent / spec["previous"]).resolve()
+            prior, result = approved_board(previous)
+            need(prior["spec"]["unit"] == spec["unit"] and prior["video"]["sha"] == video["sha"],
+                 "不能串用其他段或其他返片的换格方案")
+            need(result["image"]["sha"] == base["first"]["sha"] and
+                 board_ref(prior, "last")["sha"] == base["last"]["sha"], "上次拼图或角色板不符")
+            bridge.update(parent=str(previous), parent_ticket=result["ticket"])
+        purpose = (f"一次，仅制首板 {slot['panel']} 的{ROLES[slot['role']]}单图，"
+                   f"本地替换矩形 {slot['box']}，保护角标 {slot.get('label', '无')}、其余格及尾帧角色板")
     msg = (
         f"{spec['source_unit']} → {spec['unit']}，{Path(spec['video']).name}，"
         f"采用 {stamp(use[0])}–{stamp(use[1])}。拟取 {stamp(at)} 的{scope}。\n"
@@ -152,7 +191,7 @@ def propose(folder, path):
     msg += "\n是否同意本次取图和以上 ImageGen 处理？"
     folder.mkdir()
     ticket = save(
-        folder, "proposal", dict(run=secrets.token_hex(16), spec=spec, video=video, refs=refs, message=msg)
+        folder, "proposal", dict(run=secrets.token_hex(16), spec=spec, video=video, refs=refs, message=msg, **bridge)
     )
     return dict(state="await_user", ticket=ticket, message=msg)
 
@@ -162,6 +201,11 @@ def request(folder):
     verify(plan["video"])
     for ref in plan["refs"]:
         verify(ref["file"])
+    if "layout_file" in plan:
+        verify(plan["layout_file"])
+    if "parent" in plan:
+        _, result = approved_board(Path(plan["parent"]))
+        need(result["ticket"] == plan["parent_ticket"], "上次已验收拼图已改变")
     return plan
 
 
@@ -187,6 +231,8 @@ def extract(plan, folder):
     times = [round(t - times[0], 6) for t in times]
     index = max(i for i, t in enumerate(times) if t <= spec["at"])
     pts = times[index]
+    if spec["layout"] == "dual-board":
+        need(pts >= spec.get("source_lead", 1), "该帧始于正片之前，请重新选择")
     need(spec["use"][0] <= pts < spec["use"][1], "该帧开始于采用区间外，须重新提议")
     filters = f"select=eq(n\\,{index}),format=rgb24"
     if crop := spec.get("crop"):
@@ -228,8 +274,22 @@ def extract(plan, folder):
 def instruction(plan, frame, board=False):
     spec = plan["spec"]
     refs = plan["refs"]
+    if spec["layout"] == "dual-board":
+        # The whole boards are local templates. They are not inputs to the single-image edit.
+        refs = [r for r in refs if r["name"] not in ("first", "last")]
     paths = [str(verify(frame))] + [str(verify(r["file"])) for r in refs]
-    if board:
+    if spec["layout"] == "dual-board":
+        from dual_board import ROLES
+
+        slot = spec["replace"]
+        w, h = slot["box"][2:]
+        prompt = (
+            f"图一为已采用正片。只输出一幅 {w}:{h} 的高清{ROLES[slot['role']]}素材，供首板 {slot['panel']} 使用。"
+            f"按原画保留{'、'.join(spec['keep'])}，严格延续构图、线宽、光向、透视、色块和表面笔触。"
+            f"只允许{spec['change']}。不搬入定妆板的人物，不擅自补剧情、改变物件状态或重构机位。"
+            "画面铺满，禁止拼图、格号、边框、文字及水印。"
+        )
+    elif board:
         prompt = (
             f"按顺序将 {len(paths)} 张已核实素材排成一张动画首帧参考拼图。"
             "第1格为完整开场主图，面积最大，不裁关键接触点。其余各格各用一张原图。"
@@ -277,13 +337,31 @@ def opened(folder):
     return plan, s
 
 
+def board_ref(plan, name):
+    return next(r["file"] for r in plan["refs"] if r["name"] == name)
+
+
+def approved_board(folder):
+    plan, selected = opened(folder)
+    need(plan["spec"]["layout"] == "dual-board", "需要已验收的双板方案")
+    hd = get(folder, "hd", selected["ticket"])
+    verify(hd["image"])
+    if "layout_file" in hd:
+        verify(hd["layout_file"])
+    ready = get(folder, "ready", hd["ticket"])
+    need(hd["composite"] == ready["image"], "拼图不是本轮本地合成结果")
+    verify(ready["image"])
+    return plan, ready
+
+
 def finish(folder, image, report, expect):
     plan, selected = opened(folder)
     spec = plan["spec"]
     need(not (folder / "ready.json").exists(), "已经完成，不得覆盖已核实的图")
     board = (folder / "hd.json").exists()
+    dual = spec["layout"] == "dual-board"
     prior = get(folder, "hd", selected["ticket"]) if board else selected
-    need(prior["ticket"] == expect and (not board or spec["layout"] == "board"), "方案阶段或凭据不符")
+    need(prior["ticket"] == expect and (not board or dual or spec["layout"] == "board"), "方案阶段或凭据不符")
     review = file_json(report)
     fields(review, "verdict style identity pose space", "panels")
     need(
@@ -291,9 +369,14 @@ def finish(folder, image, report, expect):
         "没有完成画风、身份、姿态、空间复核",
     )
     if board:
-        need(len(strings(review.get("panels", []), "逐格")) == len(plan["refs"]) + 1, "缺逐格复核")
+        count = len(strings(review.get("panels", []), "逐格"))
+        need(count >= 2 if dual else count == len(plan["refs"]) + 1, "缺逐格复核")
     verify(prior["image"])
     submitted = bind(Path.cwd(), str(image))
+    if board and dual:
+        need(submitted == prior["composite"], "只能复核本次本地合成的拼图")
+        if "layout_file" in prior:
+            verify(prior["layout_file"])
     need(
         submitted["sha"]
         not in {selected["image"]["sha"], prior["image"]["sha"], *(r["file"]["sha"] for r in plan["refs"])},
@@ -304,7 +387,7 @@ def finish(folder, image, report, expect):
     with image.open("rb") as f:
         size, err = parse_image_header(f.read(4194304))
     need(
-        size and not err and all(a >= b for a, b in zip(size, spec["min_size"])),
+        size and not err and ((board and dual) or all(a >= b for a, b in zip(size, spec["min_size"]))),
         "成图格式或尺寸未达到本次方案",
     )
     # Reject images with a plausible header but no complete decodable raster.
@@ -328,6 +411,21 @@ def finish(folder, image, report, expect):
     verify(submitted)
     need(opened(folder) == (plan, selected), "依据已改变")
     details = dict(previous=expect, review=review, image=submitted, size=size)
+    if dual and not board:
+        from board import replace
+
+        composite = replace(board_ref(plan, "first"), submitted, spec["replace"], folder / "first.png")
+        details["composite"] = composite
+        if "layout_file" in plan:
+            updated = file_json(verify(plan["layout_file"]))
+            updated["output"] = composite
+            updated.setdefault("sources", {})[spec["replace"]["panel"]] = dict(submitted, crop=None)
+            with (folder / "first.png.json").open("x", encoding="utf-8") as stream:
+                json.dump(updated, stream, indent=2, ensure_ascii=False)
+            details["layout_file"] = bind(folder, "first.png.json")
+        ticket = save(folder, "hd", details)
+        return dict(state="need_board_review", ticket=ticket, board_path=composite["path"],
+                    panel=spec["replace"]["panel"], last=board_ref(plan, "last")["path"])
     if not board and spec["layout"] == "board":
         ticket = save(folder, "hd", details)
         return dict(**instruction(plan, submitted, True), ticket=ticket)
@@ -336,6 +434,7 @@ def finish(folder, image, report, expect):
         state="ready",
         ticket=ticket,
         first=submitted["path"],
+        **({"last": board_ref(plan, "last")["path"]} if dual else {}),
         after=plan["video"]["path"],
         handoff=str(folder),
         unit=spec["unit"],
@@ -346,7 +445,21 @@ def finish(folder, image, report, expect):
 
 def handoff(folder, order, assets):
     """Re-open the exact consent, clip, crop, references, reviewed HD and final asset."""
-    plan, selected = opened(folder)
+    dual = get(folder, "proposal")["spec"]["layout"] == "dual-board"
+    need(dual == (order["input"] == "dual-board"), "双板与普通首帧接续不能混用")
+    updates = {}
+    if dual:
+        plan, ready = approved_board(folder)
+        need(assets.get("last", {}).get("sha") == board_ref(plan, "last")["sha"], "接续角色板不符")
+        current = plan
+        while True:
+            slot = current["spec"]["replace"]
+            updates.setdefault(slot["panel"], slot["role"])
+            if "parent" not in current:
+                break
+            current = get(Path(current["parent"]), "proposal")
+    else:
+        plan, selected = opened(folder)
     spec = plan["spec"]
     board = spec["layout"] == "board"
     if board:
@@ -356,7 +469,8 @@ def handoff(folder, order, assets):
         )
         selected = get(folder, "hd", selected["ticket"])
         verify(selected["image"])
-    ready = get(folder, "ready", selected["ticket"])
+    if not dual:
+        ready = get(folder, "ready", selected["ticket"])
     verify(ready["image"])
     need(spec["unit"] == order["unit"], "下一段段号不符")
     need(assets.get("after", {}).get("sha") == plan["video"]["sha"], "上段原片不符")
@@ -368,6 +482,7 @@ def handoff(folder, order, assets):
         opening=spec["opening"],
         observed=spec["observed"],
         slots=len(plan["refs"]) + 1 if board else 0,
+        **({"updates": [[key, value] for key, value in updates.items()]} if dual else {}),
     )
 
 

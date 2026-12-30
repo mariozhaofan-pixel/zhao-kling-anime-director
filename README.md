@@ -1,6 +1,6 @@
 # Zhao Kling Anime Director
 
-**MARIOZHAOFAN** · v4.4.0 · [MIT](LICENSE)
+**MARIOZHAOFAN** · v4.5.0 · [MIT](LICENSE)
 
 面向可灵 4.5 Preview 的动画导演 Skill。把一句想法、剧本或指定首尾帧编排成 3–45 秒的二维、2.5D 动画视频提示词。单独写一场戏可以直接开始，连续制作时能从上一段实际采用的画面接戏。
 
@@ -8,9 +8,9 @@
 
 ## 安装
 
-1. 从 Release 下载 `zhao-kling-anime-director-v4.4.0.zip`，解压并保留最外层的 `zhao-kling-anime-director` 文件夹。用同页的 SHA-256 文件核对压缩包。
+1. 从 Release 下载 `zhao-kling-anime-director-v4.5.0.zip`，解压并保留最外层的 `zhao-kling-anime-director` 文件夹。用同页的 SHA-256 文件核对压缩包。
 2. 将该文件夹放入支持 Agent Skills 的宿主目录。例如 Codex 个人目录可以是 `~/.codex/skills/zhao-kling-anime-director/SKILL.md`。同名目录已有改动时先备份，避免混装。重开会话后点名调用。
-3. 完整稿检查使用 Python 3.10 以上版本的标准库。取指定视频画格另需 FFmpeg、ffprobe。高清处理由宿主的 ImageGen 完成。写普通提示词无需安装视频工具、接入云端或创建项目。
+3. 完整稿检查使用 Python 3.10 以上版本的标准库。本地合板或换格另用 `python -m pip install "Pillow>=10.1"`。取指定视频画格另需 FFmpeg、ffprobe。高清处理由宿主的 ImageGen 完成。写普通提示词无需安装视频工具、接入云端或创建项目。
 
 也可将仓库直接克隆到新的技能目录。
 
@@ -34,9 +34,15 @@ git clone https://github.com/mariozhaofan-pixel/zhao-kling-anime-director.git ~/
 | 一条不切断的摄影路径 | 一镜到底 |
 | 下游程序需要结构化字段 | JSON |
 
+## 首尾帧双板
+
+需要同时稳定环境和人物时，按[双板操作指南](references/dual-board.md)逐张做场景、道具和参考图，用 `scripts/board.py` 在本地合成首板。尾帧单独使用角色板。0–0.5 秒放首板，0.5–1 秒放角色板，1 秒切入全屏剧情。10 秒正片生成 11 秒，交生成原片，不自动剪头或转码。实际切点取决于返片。
+
+> 用双板做 10 秒正片，九段分镜。首板需要一张车站全景、一张裂了角的怀表和一张站台雨光参考。分开制图再本地合板，尾板沿用已定的检票员角色板。先给我看资产安排。
+
 ## 从一段接到下一段
 
-只做文字续写，沿用已定结尾。已有实际返片，先直接看原片和用户确认的剪点。实际状态决定下一拍，清晰的早一帧可以只管脸、手势或画风。需要另制下一段首帧时，每次先提议时码、取图区域、选择理由和处理次数。**用户明确同意后**才取一帧或局部，用 ImageGen 保留原画风恢复高清单图。要求多格时，再按素材职责合成编号拼图。每轮都核对姿态、空间、道具、人物身份和画风。
+只做文字续写，沿用已定结尾。已有实际返片，先直接看原片和用户确认的剪点。实际状态决定下一拍，清晰的早一帧可以只管脸、手势或画风。需要另制下一段首帧时，每次先提议时码、取图区域、选择理由和处理次数。**用户明确同意后**才取一帧或局部，用 ImageGen 保留原画风恢复高清单图。按下一镜需要更新任意一格或多格，也可保留整板。更好的真实全景能替代旧全景，道具局部可单独换，其他格与角色板保持原样。每轮都核对姿态、空间、道具、人物身份和画风。
 
 [选帧与出图操作](references/next-frame.md) · [首帧与实投经验](references/production-continuity.md) · [表演与接戏](references/mario-rehearsal.md)
 
@@ -48,7 +54,7 @@ git clone https://github.com/mariozhaofan-pixel/zhao-kling-anime-director.git ~/
 
 ## 本地验证
 
-在技能根目录运行以下命令。Windows 可用 `python`，macOS 或 Linux 可换成 `python3`。媒体测试只使用临时合成测试图案。没有 FFmpeg 和 ffprobe 时，相关用例会标为跳过。
+在技能根目录运行以下命令。Windows 可用 `python`，macOS 或 Linux 可换成 `python3`。媒体测试只使用临时合成测试图案。缺少 FFmpeg、ffprobe 或 Pillow 时，相应媒体用例会标为跳过。
 
 ```sh
 python -X utf8 -IB maintenance/freeze_sources.py

@@ -18,6 +18,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install media test dependencies
         run: command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Install local board compositor
+        run: python3 -m pip install 'Pillow>=10.1'
       - name: Check the release manifest
         run: python3 -X utf8 -IB maintenance/freeze_sources.py
       - name: Run unit tests

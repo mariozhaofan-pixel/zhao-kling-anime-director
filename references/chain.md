@@ -24,7 +24,8 @@ python -X utf8 -IB $k resume ../工作/02.db --context
 ```
 
 - `brief` 放用户原话，`script` 指向原剧本，`rules` 列实际有效的项目规则文件。整集 Markdown 只拍一场时加 `"section":"### 5-3　雨夜"`，按原文精确定位到下一个同级或上级标题。合拍多场可传按原序排列的完整标题数组。切点在场次中间，改用 `"script_lines":[19,47]`，首尾行都算，从 1 起含空行。先看上一段说到哪一句、哪个动作已做完。两种范围只选一种，整份原件仍校验。
-- `unit` 标片、集、段或唯一委托。单条 `duration` 3–45 整秒。七项按菜单顺序用 `timed / story / bomb / causal / audio-driven / one-take / json`。
+- `unit` 标片、集、段或唯一委托。普通单条 `duration` 3–45 整秒。七项按菜单顺序用 `timed / story / bomb / causal / audio-driven / one-take / json`。
+- [首尾帧双板](dual-board.md)用 `input` 值 `dual-board`。`duration` 填 2–44 秒净戏，`stage.assets` 分格定责，按正片排预算与声窗。用 `compile --parts`，自动另加一秒。不要重复加 `lead_in`。`deliver --part submission` 另取原片交付清单。
 - `input` 纯文生用 `text`，实图用 `first` 或 `pair`，配套首帧设计用 `design`。实图在 `assets` 用 `first`、`last` 指明原件，其他依据用自取名到实际文件的映射。`after` 放前段采用依据，`track` 放表演参考。先按职责看图、看视频、听原声，程序只核文件和文字。
 - `focus` 是专项名数组。读委托、输入与戏的难处，主动补上隐含的题目。`drama / group / action / combat / dense / reference / continuation / project / production / cover / fx / sound / style / expansion` 对应人物、群戏、复杂动作、交锋、高密度交锋、参考、接戏、工程、[实投问题](production-continuity.md)、[演唱](song-timing.md)、特效、声音、画风和扩写。工具还会按原文与素材补选。核对 `start` 返回的清单，发现漏项就补正委托、换任务文件。已读只对该任务和该版本有效。
 - `required` 是按约定先后逐字保留的关键动作，一项落一个事件。可改写的动作直接在下一步用“原文 → 可见落点”锁定。`forbidden` 放明确不可出现的词。`closed_lines` 用于严格照原词、不加词的台本。识别 `学徒：“慢点。”`、已登记角色行首 `学徒：慢点。` 和 `**学徒**（心声）　慢点。`。净稿在对应镜次明确说话人与引号内原话，JSON 也可用 `speaker` 和 `line`。口吻、心声归属、含混的叙述和剧本文意还要逐条复读。
@@ -80,7 +81,7 @@ python -X utf8 -IB $k stage ../工作/02.db ../工作/stage.json --expect $h
 
 `review.json` 另加 `"acting":["学徒侧头，松手","人已经过去，学徒侧过脸才把绳放开，给对方看的仍是寻常一眼"]`。引文取自反应那一镜，包含冻结事件的实际落点。换句触发词再想一遍，人物还会同样做吗？没有变化就查因果。不要强迫每次听见都立刻回应。
 
-本段已用[首帧接续](next-frame.md)时，`handoff` 填完成的资料目录，`assets.after` 和 `assets.first` 分别是来源原片与本次已核过的最终首帧。合成板在正戏第一镜说明全屏进入第 1 格。只用用户指定的现成首帧无需另做接续资料。
+本段已用[首帧接续](next-frame.md)时，`handoff` 填完成的资料目录，`assets.after` 和 `assets.first` 分别是来源原片与本次已核过的最终首帧。双板还须绑定原角色板 `assets.last`，全屏第一拍按剧情起动。只有旧单板 `layout: board` 要求全屏进入第 1 格。只用用户指定的现成首帧无需另做接续资料。
 
 ## 4–5 编译，演两遍，交净稿
 

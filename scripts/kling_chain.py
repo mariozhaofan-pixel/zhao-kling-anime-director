@@ -96,6 +96,8 @@ def summary(data, pages, covered):
         "semantic": "director_attested" if n == 5 else "pending",
         "footage": "unverified",
     }
+    if order["input"] == "dual-board":
+        result.update(generation_seconds=order["duration"] + 1, delivery="original", auto_trim=False)
     if n == 3:
         result["direction"] = contract.direction(job, *steps)
     if n >= 4:
@@ -180,9 +182,9 @@ def checker_args(job, docs):
         "--mode",
         mode,
         "--duration",
-        str(o["duration"]),
+        str(o["duration"] + int(o["input"] == "dual-board")),
         "--input-mode",
-        o["input"] if o["input"] != "design" else "first",
+        {"design": "first", "dual-board": "pair"}.get(o["input"], o["input"]),
     ]
     if mode == "timed":
         args.append("--directed")
@@ -248,7 +250,13 @@ def mechanical(job, docs, text):
 def compiled(job, steps, args):
     locked, plan, scene = steps
     spans = contract.budget(job, locked, plan)
-    if args.parts:
+    dual = job["order"]["input"] == "dual-board"
+    if dual:
+        from dual_board import assemble
+
+        need(args.parts, "双板使用 --parts 只交正片，工具分配两个半秒")
+        body, clean = assemble(job["order"]["mode"], file_json(args.file), spans, scene["assets"])
+    elif args.parts:
         body = contract.assemble(job["order"]["mode"], file_json(args.file), spans)
     else:
         body = args.file.read_text(encoding="utf-8-sig").strip()
@@ -269,10 +277,12 @@ def compiled(job, steps, args):
     warnings = mechanical(job, docs, body)
     evidence = contract.compare(job, locked, plan, scene, body)
     result = {"body": body, "warnings": warnings, "evidence": evidence, "files": docs}
+    if dual:
+        result["review_body"] = clean
     if "acting" in locked:
         from check_kling45_anime_prompt import combat_units
 
-        units = list(combat_units(body, job["order"]["mode"]))
+        units = list(combat_units(result.get("review_body", body), job["order"]["mode"]))
         n = contract.performance_unit(locked, plan)
         result["reaction"] = units[n - 1][1] if any(x[2] for x in units) else "\n".join(x[1] for x in units)
     return result
@@ -354,6 +364,11 @@ def transact(db, args):
         resources(job)
         checked_files(steps)
         need(len(coverage(db, job, pages)) == len(pages), "分页凭据过期，请重读缺页")
+        if args.part == "submission":
+            need(job["order"]["input"] == "dual-board", "仅双板提供本地提交清单")
+            from dual_board import submission
+
+            return json.dumps(submission(job, frozen["body"]), ensure_ascii=False, indent=2)
         if args.part == "frame" and "design" in job["assets"]:
             return verify(job["assets"]["design"]).read_text(encoding="utf-8-sig").strip()
         if args.part in ("mj", "frame"):
@@ -436,7 +451,7 @@ def parser():
             p.add_argument("--to", choices=ACTIONS, required=True)
         if action == "deliver":
             p.add_argument("--out", type=Path)
-            p.add_argument("--part", choices=["video", "mj", "frame"], default="video")
+            p.add_argument("--part", choices=["video", "mj", "frame", "submission"], default="video")
     return top
 
 

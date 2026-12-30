@@ -43,7 +43,7 @@ SIGNALS = {
     "action": r"追逐|追赶|坠落|墜落|追击|追擊|急转|翻越|腾空|換手|换手|大动作|穿越|撲救|扑救|chase",
     "combat": r"战斗|戰鬥|打戏|打戲|交锋|交鋒|近战|近戰|格斗|格鬥|武戏|武戲|攻防|决斗|決鬥|combat",
     "dense": r"高密度(?:战斗|戰鬥|交锋|交鋒|攻防|打戏)|极限战斗|極限戰鬥|持续攻防|持續攻防",
-    "reference": r"首帧|首幀|尾帧|尾幀|参考图|參考圖|首尾图|拼图|拼圖",
+    "reference": r"首帧|首幀|尾帧|尾幀|参考图|參考圖|首尾图|拼图|拼圖|双板|雙板|角色板|资产预制|資產預製",
     "continuation": r"上一段|前一段|接续|接戲|接戏|接續|精確續寫|精确续写|延长上一|沿用尾|延續|续拍|續拍",
     "production": r"母图|母圖|拼图|拼圖|资料板|背影|重抽|留头|留頭|关键物件|關鍵物件|换视角|換視角|接戏|接戲|串脸|串臉|穿帮|穿幫",
     "cover": r"翻唱|对口型|對口型|演唱|口型同步|唱段|lip[- ]?sync",
@@ -225,10 +225,14 @@ def route(path):
         order.get("kind", "full") == "full" and words(order["unit"]) and words(order["brief"]),
         "委托或段号无效",
     )
-    need(type(order["duration"]) is int and 3 <= order["duration"] <= 45, "单条范围为 3–45 秒")
+    dual = order["input"] == "dual-board"
+    if dual:
+        need(type(order["duration"]) is int and 2 <= order["duration"] <= 44, "双板正片 2–44 秒，另加 1 秒")
+    else:
+        need(type(order["duration"]) is int and 3 <= order["duration"] <= 45, "单条范围为 3–45 秒")
     mode = order["mode"]
     need(mode in MODES, "新稿先确定七种写法之一")
-    need(order["input"] in ("text", "first", "pair", "design"), "输入用 text、first、pair 或 design")
+    need(dual or order["input"] in ("text", "first", "pair", "design"), "输入用 text、first、pair、dual-board 或 design")
     for key in ("required", "forbidden", "focus", "rules"):
         strings(order.get(key, []), key)
     need(type(order.get("closed_lines", False)) is bool, "closed_lines 要用布尔值")
@@ -269,10 +273,14 @@ def route(path):
     need(isinstance(attached, dict) and all(words(k) for k in attached), "assets 请用素材名和路径")
     assets = {name: bind(base, value) for name, value in attached.items()}
     need(
-        ("first" in assets) == (order["input"] in ("first", "pair"))
-        and ("last" in assets) == (order["input"] == "pair"),
+        ("first" in assets) == (order["input"] in ("first", "pair", "dual-board"))
+        and ("last" in assets) == (order["input"] in ("pair", "dual-board")),
         "首尾帧原件和输入方式不符",
     )
+    if dual:
+        need(mode in ("timed", "story") and not any(options.get(k) for k in
+             ("continuous", "locked_frame", "opening_hold")), "双板须允许切镜，使用九段或标时故事流")
+        need(assets["first"]["sha"] != assets["last"]["sha"], "双板须用不同的场景道具参考板和角色板")
     if "design" in assets:
         need(
             order["input"] == "design" and words(verify(assets["design"]).read_text(encoding="utf-8-sig")),
@@ -314,6 +322,9 @@ def route(path):
     if order.get("sync"):
         focus.add("sound")
     names = ["chain", "review-workflow", MODES[mode]]
+    if dual:
+        names.append("dual-board")
+        focus.add("production")
     if order["input"] == "design" and "design" not in assets:
         names.append("mj-style-lock")
     if options.get("deep_review"):
@@ -356,6 +367,8 @@ def resources(job):
             pages.append((label, text[offset : offset + PAGE_SIZE]))
 
     extra = ["scripts/next_frame.py"] if job.get("bridge") else []
+    if job["order"]["input"] == "dual-board":
+        extra.extend(["scripts/dual_board.py", "scripts/board.py"])
     for name in job["docs"] + [f"scripts/{key}.py" for key in CODE] + extra:
         content = normalized(ROOT / name)
         need(sha(content) == manifest["files"].get(name), f"{name} 版本不一致或不完整")
