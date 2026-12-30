@@ -3,7 +3,7 @@ name: zhao-kling-anime-director
 description: >-
   可灵 4.5 Preview（可靈 4.5、Kling 4.5 Preview、kling-4.5-preview-cn、Kling 動畫）的 3–45 秒二维与 2.5D 动漫导演提示词、表演决策与多段项目接续。完整新稿未定写法时，结合委托简短推荐，再请用户从七种写法中选一次。用于创意选案、剧本故事流、九段分镜、动作设计、摄影剪辑、画风与跨媒介作画、声音叙事、剧场版战斗、局改、扩写、转写和配套 MJ v9 首帧词。支持纯文生、指定首尾帧、首尾帧双板、单图预制与本地拼图、逐次确认后用 ImageGen 取正片依据更新任意格。跨模型改稿按目标模型判断。其他模型、独立生图、单纯验片、代生成及发布另行处理。
 metadata:
-  version: "4.5.1"
+  version: "4.5.2"
   author: "MARIOZHAOFAN"
   license: "MIT"
 ---

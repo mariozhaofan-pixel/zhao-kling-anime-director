@@ -1,6 +1,6 @@
 # Zhao Kling Anime Director
 
-**MARIOZHAOFAN** · v4.5.1 · [MIT](LICENSE)
+**MARIOZHAOFAN** · v4.5.2 · [MIT](LICENSE)
 
 面向可灵 4.5 Preview 的动画导演 Skill。把一句想法、剧本或指定首尾帧编排成 3–45 秒的二维、2.5D 动画视频提示词。单独写一场戏可以直接开始，连续制作时能从上一段实际采用的画面接戏。
 
@@ -8,7 +8,7 @@
 
 ## 安装
 
-1. 从 Release 下载 `zhao-kling-anime-director-v4.5.1.zip`，解压并保留最外层的 `zhao-kling-anime-director` 文件夹。用同页的 SHA-256 文件核对压缩包。
+1. 从 Release 下载 `zhao-kling-anime-director-v4.5.2.zip`，解压并保留最外层的 `zhao-kling-anime-director` 文件夹。用同页的 SHA-256 文件核对压缩包。
 2. 将该文件夹放入支持 Agent Skills 的宿主目录。例如 Codex 个人目录可以是 `~/.codex/skills/zhao-kling-anime-director/SKILL.md`。同名目录已有改动时先备份，避免混装。重开会话后点名调用。
 3. 完整稿检查使用 Python 3.10 以上版本的标准库。本地合板或换格另用 `python -m pip install "Pillow>=10.1"`。取指定视频画格另需 FFmpeg、ffprobe。高清处理由宿主的 ImageGen 完成。写普通提示词无需安装视频工具、接入云端或创建项目。
 

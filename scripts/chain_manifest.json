@@ -1,5 +1,5 @@
 {
-  "version": "4.5.1",
+  "version": "4.5.2",
   "files": {
     "references/2d-effects-direction.md": "cacb5674a99553458cdd4c7ed57f79a2ea492f58563cb316ca6a3fdc13dfa5e9",
     "references/acting-and-sound.md": "d720a173796e61de8a033e08326defbcb6172b2c665d31df66bc4dfc12fb9445",
@@ -70,6 +70,6 @@
     "scripts/resolve_handoff.py": "94a93035161461dd8d2306aba5c8ea893936197bff26606ce0dffa082582fe2a",
     "scripts/scene_replay.py": "e4627dc61c6a29b4446f17dd0d27553fe385080d8143e0981f83e7a98b53ab36",
     "scripts/story_events.py": "177a19867aa43e778a08f07a3de1daffaaeb5045fb6faafed9341e1427107dc2",
-    "SKILL.md": "04eda51a1840f85940287d3e4e2d696083c9dfd3d0e49cdab653b17b5fcab936"
+    "SKILL.md": "fe41dcf2442245a03a7d7425368d3c399bc68fc88c8da3b37e44779a69264398"
   }
 }
