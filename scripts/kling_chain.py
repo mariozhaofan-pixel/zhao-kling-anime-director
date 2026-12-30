@@ -98,10 +98,13 @@ def summary(data, pages, covered):
     }
     if order["input"] == "dual-board":
         result.update(generation_seconds=order["duration"] + 1, delivery="original", auto_trim=False)
+    if "max_chars" in order:
+        result["max_chars"] = order["max_chars"]
     if n == 3:
         result["direction"] = contract.direction(job, *steps)
     if n >= 4:
         result.update(
+            characters=len(steps[3]["body"]),
             warnings=steps[3]["warnings"],
             evidence=steps[3]["evidence"],
             review_against={k: steps[0][k] for k in ("choice", "criteria", "ban", "lines")},
@@ -227,6 +230,8 @@ def mechanical(job, docs, text):
 
     mode = job["order"]["mode"]
     need(text and text == extract_prompt_body(text, mode), "请单独提供净稿，去掉围栏或设置")
+    if limit := job["order"].get("max_chars"):
+        need(len(text) <= limit, f"正文 {len(text)} 个字符，上限 {limit}，超出 {len(text) - limit}。请精简后重编")
     with tempfile.TemporaryDirectory(prefix="kling-check-") as tmp:
         path = Path(tmp) / "video.txt"
         path.write_bytes(text.encode("utf-8"))
@@ -279,12 +284,18 @@ def compiled(job, steps, args):
     result = {"body": body, "warnings": warnings, "evidence": evidence, "files": docs}
     if dual:
         result["review_body"] = clean
-    if "acting" in locked:
+    if "acting" in locked or "arc" in locked:
         from check_kling45_anime_prompt import combat_units
 
         units = list(combat_units(result.get("review_body", body), job["order"]["mode"]))
-        n = contract.performance_unit(locked, plan)
-        result["reaction"] = units[n - 1][1] if any(x[2] for x in units) else "\n".join(x[1] for x in units)
+        shots = [u[1] for u in units]
+        timed = any(u[2] for u in units)
+        if "acting" in locked:
+            n = contract.performance_unit(locked, plan)
+            result["reaction"] = shots[n - 1] if timed else "\n".join(shots)
+        if "arc" in locked:
+            n = evidence[locked["arc"]["turn"] - 1][1]
+            result["arc_view"] = [shots[n - 1], shots[-1]] if timed else ["\n".join(shots)] * 2
     return result
 
 

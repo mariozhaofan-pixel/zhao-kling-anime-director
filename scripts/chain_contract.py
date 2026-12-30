@@ -75,7 +75,7 @@ def attributed(text, roles, screenplay=False):
 
 
 def lock(job, doc):
-    fields(doc, "roles events lines ban choice criteria", "battle acting")
+    fields(doc, "roles events lines ban choice criteria", "battle acting arc")
     roles = strings(doc["roles"], "roles")
     need(len(roles) == len(set(roles)), "角色重复")
     need(words(doc["choice"]), "choice 缺导演决定")
@@ -109,6 +109,15 @@ def lock(job, doc):
         )
         alternatives(event[1])
     required_actions(job, doc)
+    if "arc" in job["focus"] or "arc" in doc:
+        arc = doc.get("arc")
+        need(isinstance(arc, dict), "缺少 arc 的铺垫、转折和落幅")
+        fields(arc, "setup turn payoff free")
+        need(type(arc["turn"]) is int and 1 <= arc["turn"] <= len(doc["events"]),
+             "转折须指向本段已锁定的事件")
+        alternatives(arc["setup"])
+        alternatives(arc["payoff"])
+        need(words(arc["free"]), "说明哪部分可以自由处理，全部指定时写明")
     if "performance" in job["focus"] or "acting" in doc:
         acting(doc)
     if "dense" in job["focus"] or job["order"].get("options", {}).get("deep_review"):
@@ -157,6 +166,10 @@ def direction(job, doc, plan, scene):
     """Put decisions back in the writer's hands just before the first draft."""
     slate = {key: doc[key] for key in ("choice", "criteria", "events", "lines", "ban")}
     slate.update(beats=plan["beats"], scene=scene)
+    if "arc" in doc:
+        arc = doc["arc"]
+        beat = next(b for b in plan["beats"] if arc["turn"] in b["events"])
+        slate["arc"] = dict(arc, turn_unit=beat["unit"], change=doc["events"][arc["turn"] - 1][1])
     if "acting" in doc:
         slate["acting"] = dict(doc["acting"], unit=performance_unit(doc, plan))
     if job.get("bridge"):
@@ -392,6 +405,17 @@ def check_lines(contract, plan, shots, track, timed):
             offsets[key] = hit.end()
 
 
+def check_arc(arc, shots, first, turn, offset, length):
+    """Check the two ends around the actual matched action, even in a single shot."""
+    opening, closing = visible(shots[first]), visible(shots[-1])
+    if first == turn:
+        opening = opening[:offset]
+    if turn == len(shots) - 1:
+        closing = closing[offset + length:]
+    need(locate(opening, arc["setup"]), "铺垫须在正片开场、转折动作之前出现")
+    need(locate(closing, arc["payoff"]), "落幅须在转折之后的正片末镜中出现")
+
+
 def compare(job, contract, plan, staging, body):
     """Compare frozen choices in actual shot bodies, not in a title or negative list."""
     import check_kling45_anime_prompt as kling
@@ -435,7 +459,7 @@ def compare(job, contract, plan, staging, body):
         front, _, _, _ = kling.story_parts(body, [])
         if job["order"]["input"] == "dual-board":
             front["07"] = all_action
-        main = "\n".join(v for k, v in front.items() if k not in ("09", "prohibitions")) or all_action
+        main = "\n".join(v for k, v in front.items() if k not in ("09", "prohibitions", "intent")) or all_action
         sound = front.get("08", "")
         space = light = camera = main
         initial = front.get("02", "") + "\n" + front.get("03", "")
@@ -462,6 +486,9 @@ def compare(job, contract, plan, staging, body):
             anchor = contract["events"][event - 1][1]
             hit = locate(area, anchor, positions.get(group, 0))
             need(hit, f"事件 {event} 缺失、否定、错镜或倒序 {anchor}")
+            if event == contract.get("arc", {}).get("turn"):
+                first = int(bool(job["order"].get("lead_in")))
+                check_arc(contract["arc"], actions if timed else actions[:1], first, group, hit[0], len(hit[1]))
             positions[group] = hit[0] + len(hit[1])
             evidence.append([event, n + 1, hit[1]])
     voices = [voice_text(shot) for shot in raw["shots"]] if raw else actions
@@ -470,7 +497,7 @@ def compare(job, contract, plan, staging, body):
         actual = attributed("\n".join(voices[: len(units)] if timed else voices[:1]), contract["roles"])
         track = attributed(sound, contract["roles"]) if sound != body else []
         need(
-            (actual or track) == contract["lines"] and (not actual or not track or track == actual),
+            (actual or track) == contract["lines"] and not (actual and track),
             "出现未授权、重复或错位的台词",
         )
     for name, by_shot in job["order"].get("watch", {}).items():
@@ -507,6 +534,13 @@ def review(report, compiled, contract):
     )
     need(report["viewer"] != report["continuity"], "观众与接戏两次复读不能照抄")
     body = compiled.get("review_body", compiled["body"]).split("【09｜连续性与负面约束】")[0]
+    if arc := contract.get("arc"):
+        quote, _ = pairs([report["viewer"]], "观众复读")[0]
+        turn = compiled["evidence"][arc["turn"] - 1][2]
+        cause, ending = compiled["arc_view"]
+        need((quote in cause and turn in visible(quote)) or
+             (quote in ending and locate(visible(quote), arc["payoff"])),
+             "观众复读要引用正片转折或落幅，不能只引用前置说明")
     if act := contract.get("acting"):
         row = report.get("acting")
         need(isinstance(row, list) and len(row) == 2 and all(map(words, row)), "缺表演复读引文或判断")

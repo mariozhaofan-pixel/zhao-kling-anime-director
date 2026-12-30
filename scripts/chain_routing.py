@@ -19,6 +19,7 @@ MODES = {
     "one-take": "staging-and-animation",
 }
 SPECIAL = {
+    "arc": ("scene-direction",),
     "performance": ("acting-and-sound", "mario-rehearsal"),
     "opening": ("next-frame", "production-continuity"),
     "drama": ("acting-and-sound", "mario-rehearsal"),
@@ -219,7 +220,7 @@ def route(path):
     fields(
         order,
         "unit brief mode duration input",
-        "kind focus script section script_lines rules assets required forbidden options closed_lines watch lead_in sync handoff",
+        "kind focus script section script_lines rules assets required forbidden options closed_lines watch lead_in sync handoff max_chars",
     )
     need(
         order.get("kind", "full") == "full" and words(order["unit"]) and words(order["brief"]),
@@ -236,6 +237,8 @@ def route(path):
     for key in ("required", "forbidden", "focus", "rules"):
         strings(order.get(key, []), key)
     need(type(order.get("closed_lines", False)) is bool, "closed_lines 要用布尔值")
+    if "max_chars" in order:
+        need(type(order["max_chars"]) is int and order["max_chars"] > 0, "max_chars 应为正整数")
     if "sync" in order:
         need(isinstance(order["sync"], list) and order["sync"], "请提供原声窗")
         for span in order["sync"]:

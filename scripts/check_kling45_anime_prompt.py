@@ -324,6 +324,7 @@ def nine_sections(text):
 PROMPT_MODES = ("timed", "one-take", "causal", "audio-driven", "story", "bomb", "json")
 # Hints for quote lookup only. A combined heading can serve several areas.
 STORY_HINTS = {
+    "intent": r"^(?:叙事与视点|敘事與視點|导演意图|導演意圖)$",
     "01": r"风格|画风|美术|视觉|色彩|光影|线条|作画|绘画|媒介|style|palette",
     "02": r"人物|角色|造型|形象|道具|主体|素材|character|cast|prop",
     "03": r"摄影|镜头|运镜|空间|机位|场景|构图|调度|camera|staging",
